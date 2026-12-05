@@ -1,4 +1,4 @@
-from pydantic import Field
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -16,8 +16,16 @@ class Settings(BaseSettings):
     max_upload_mb: int = 50
     max_pages: int = 2000
     ocr_workers: int = 0
+    job_lease_seconds: int = Field(default=600, gt=0)
+    job_heartbeat_seconds: int = Field(default=60, gt=0)
     rate_limit: str = "60/minute"
     upload_dir: str = "/data/uploads"
+
+    @model_validator(mode="after")
+    def validate_job_lease_timing(self) -> "Settings":
+        if self.job_heartbeat_seconds >= self.job_lease_seconds:
+            raise ValueError("JOB_HEARTBEAT_SECONDS must be less than JOB_LEASE_SECONDS")
+        return self
 
     @property
     def allowed_origins(self) -> list[str]:

@@ -38,7 +38,8 @@ services:
     command: ["python", "-m", "app.worker.main"]
 
   web:
-    image: nginx:1.27-alpine
+    build: ./frontend
+    env_file: .env
     depends_on:
       - api
     ports:

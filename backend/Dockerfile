@@ -11,7 +11,10 @@ COPY requirements.txt requirements-dev.txt requirements.lock ./
 RUN pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu \
     && pip install --no-cache-dir -r requirements.lock
 
-RUN python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('all-MiniLM-L6-v2')"
+ENV HF_HOME=/opt/huggingface
+RUN mkdir -p "$HF_HOME" \
+    && python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('all-MiniLM-L6-v2')" \
+    && chown -R app:app "$HF_HOME"
 COPY . .
 RUN mkdir -p /data/uploads && chown app:app /data/uploads
 USER app

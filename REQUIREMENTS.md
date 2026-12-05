@@ -108,6 +108,8 @@ After the first successful image build, write exact versions to `backend/require
 | MAX_UPLOAD_MB | 50 |
 | MAX_PAGES | 2000 |
 | OCR_WORKERS | 0 (0 means CPU count) |
+| JOB_LEASE_SECONDS | 600 |
+| JOB_HEARTBEAT_SECONDS | 60 (must be less than JOB_LEASE_SECONDS) |
 | RATE_LIMIT | 60/minute |
 | UPLOAD_DIR | /data/uploads |
 

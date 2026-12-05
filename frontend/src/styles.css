@@ -1,0 +1,10 @@
+:root { font-family: system-ui, sans-serif; color: #20242a; background: #f5f7fa; }
+body { margin: 0; }
+main { max-width: 960px; margin: 0 auto; padding: 24px; }
+section { margin: 20px 0; padding: 16px; background: white; border-radius: 8px; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 8px; border-bottom: 1px solid #ddd; }
+tbody tr { cursor: pointer; }
+form { display: flex; gap: 8px; }
+.invoice { display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: 12px; align-items: center; padding: 8px 0; }
+.error { color: #b00020; }

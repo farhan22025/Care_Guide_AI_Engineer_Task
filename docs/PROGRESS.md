@@ -41,3 +41,15 @@
 - Added normalized supplier/invoice-number duplicate detection and total-conflict errors; upload SHA-256 deduplication remains in place.
 - Persisted validation issues and retained `needs_review` through job completion when errors or low confidence require review.
 - Container tests pass: 32 tests in the full suite.
+
+## Phase 6
+
+- Added API routes for document and invoice reads, invoice corrections, reprocessing, and keyword/semantic search.
+- Disabled FastAPI docs and OpenAPI endpoints so `/health` and `/ready` remain the only unauthenticated routes.
+- Named creation-date and invoice-date filters separately, with validation for reversed ranges.
+- Reprocessing accepts completed documents but rejects active jobs and documents with corrections that cannot yet be replayed. Rejection preserves correction history and extracted data.
+- Added renewable worker leases and heartbeat renewal.
+- Added correction replay with stable invoice identities and invoice-number fallback matching.
+- Added React frontend for uploads, document review, invoice corrections, and search.
+- Added nginx `/api` reverse proxy that injects the configured `X-API-Key`.
+- Backend tests pass: 48 passed.

@@ -1,4 +1,4 @@
-from fastapi import Depends, FastAPI, File, Header, HTTPException, Request, UploadFile, status
+from fastapi import Depends, FastAPI, File, HTTPException, Request, UploadFile, status
 from fastapi.middleware.cors import CORSMiddleware
 from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
@@ -8,12 +8,21 @@ import hashlib
 import uuid
 from pathlib import Path
 
+from app.api.dependencies import require_api_key
+from app.api.routes import documents as document_routes
+from app.api.routes import invoices as invoice_routes
+from app.api.routes import search as search_routes
 from app.core.config import Settings
 from app.db.session import SessionLocal
 from app.db.models import Document, Job, ProcessingEvent
 
 settings = Settings()
-app = FastAPI(title="AI-Powered Document Intelligence")
+app = FastAPI(
+    title="AI-Powered Document Intelligence",
+    docs_url=None,
+    redoc_url=None,
+    openapi_url=None,
+)
 limiter = Limiter(key_func=get_remote_address, default_limits=[settings.rate_limit])
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
@@ -28,10 +37,9 @@ app.add_middleware(
 if settings.env.lower() == "production" and settings.api_key == "change-me-dev-key":
     raise RuntimeError("Production API key must not equal the development default")
 
-
-def require_api_key(x_api_key: str | None = Header(default=None, alias="X-API-Key")) -> None:
-    if x_api_key != settings.api_key:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid API key")
+app.include_router(document_routes.router)
+app.include_router(invoice_routes.router)
+app.include_router(search_routes.router)
 
 
 def detect_mime(data: bytes) -> str | None:
