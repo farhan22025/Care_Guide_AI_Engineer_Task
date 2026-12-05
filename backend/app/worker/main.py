@@ -4,6 +4,7 @@ import os
 import signal
 import time
 from datetime import datetime, timedelta, timezone
+from decimal import Decimal
 
 from sqlalchemy import select
 
@@ -94,7 +95,8 @@ def complete_job(session, job: Job) -> None:
     job.error = None
     document = session.get(Document, job.document_id)
     if document is not None:
-        document.status = "completed"
+        if document.status != "needs_review":
+            document.status = "completed"
         document.error = None
     session.add(ProcessingEvent(
         document_id=job.document_id,
@@ -147,7 +149,9 @@ def process_job(session, job: Job) -> None:
     if collected_pages:
         from app.segment.segmenter import segment_pages
         from app.extract.regex_extractor import regex_extract
-        from app.db.models import Invoice, ValidationIssue
+        from app.db.models import Invoice, LineItem, ValidationIssue
+        from app.validate.duplicates import duplicate_invoice_issue
+        from app.validate.validator import calculate_confidence, validate_invoice
 
         source = "sheet_row" if document.mime in (
             "text/csv",
@@ -159,7 +163,7 @@ def process_job(session, job: Job) -> None:
 
         for segment in segment_pages(collected_pages):
             method = "ocr" if "ocr" in segment.methods else "text"
-            invoice_data, issues, _warnings = regex_extract(segment.text, method)
+            invoice_data, extraction_issues, _warnings = regex_extract(segment.text, method)
             invoice = Invoice(
                 document_id=document.id,
                 page_start=segment.page_start,
@@ -172,20 +176,48 @@ def process_job(session, job: Job) -> None:
                 tax=invoice_data.tax,
                 total=invoice_data.total,
                 currency=invoice_data.currency,
-                confidence=0.5,
+                confidence=Decimal("0"),
                 review_status="needs_review",
                 source=source,
                 raw_json=invoice_data.model_dump(mode="json"),
             )
             session.add(invoice)
             session.flush()
+
+            page_confidences = [
+                page.ocr_conf
+                for page in collected_pages
+                if segment.page_start <= page.page_no <= segment.page_end
+                and page.method == "ocr"
+            ]
+            issues = validate_invoice(
+                invoice_data,
+                session.scalars(
+                    select(LineItem).where(LineItem.invoice_id == invoice.id)
+                ).all(),
+                extraction_issues,
+            )
+            duplicate_issue = duplicate_invoice_issue(session, invoice)
+            if duplicate_issue is not None:
+                issues.append(duplicate_issue)
+
+            invoice.confidence = calculate_confidence(invoice_data, issues, page_confidences)
+            has_errors = any(issue.severity == "error" for issue in issues)
+            invoice.review_status = (
+                "needs_review"
+                if has_errors or invoice.confidence < Decimal("0.6")
+                else "ok"
+            )
+            if invoice.review_status == "needs_review":
+                document.status = "needs_review"
+
             for issue in issues:
                 session.add(ValidationIssue(
                     invoice_id=invoice.id,
-                    code=issue["code"],
-                    severity=issue["severity"],
-                    field=issue["field"],
-                    message=issue["message"],
+                    code=issue.code,
+                    severity=issue.severity,
+                    field=issue.field,
+                    message=issue.message,
                 ))
         session.commit()
 

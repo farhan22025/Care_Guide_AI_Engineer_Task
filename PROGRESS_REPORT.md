@@ -4,9 +4,8 @@ Last updated: 2026-12-05
 
 ## Overall status
 
-- Completed: Phases 0-3
-- Implemented but not verified or committed: Phase 4
-- Not started: Phases 5-9
+- Completed: Phases 0-5
+- Not started: Phases 6-9
 
 ## Phase 0: Environment
 
@@ -62,6 +61,7 @@ Last updated: 2026-12-05
 ## Phase 4: Segmentation and extraction
 
 - Status: Complete
+- Commit: `a0c457e` `phase 4: segmentation and extraction`
 - Added Pydantic `InvoiceData` model using `Decimal` fields.
 - Added invoice segment detection by invoice title or changed invoice number.
 - Prevented repeating invoice-number labels from starting new segments.
@@ -75,7 +75,12 @@ Last updated: 2026-12-05
 
 ## Phase 5: Validation and duplicates
 
-- Status: Not started
+- Status: Complete
+- Added validation for required fields, numeric values, negative values, total and line-item reconciliation, dates, and grounding.
+- Added Decimal confidence scoring with grounding, OCR-confidence, and error penalties.
+- Added normalized duplicate-invoice detection and conflict errors; SHA-256 duplicate-file handling remains at upload.
+- Persisted validation issues and retained `needs_review` on completed jobs when required.
+- Tests: 32 passed in Docker.
 
 ## Phase 6: API, search, and corrections
 

@@ -33,3 +33,11 @@
 - Added extraction and segmentation pytest coverage.
 - Fixed segmentation so invoice-number labels do not act as headers, and repeated invoice numbers stay in the same segment.
 - Container tests pass: 4 extraction tests and 16 tests in the full suite.
+
+## Phase 5
+
+- Added invoice validation for required fields, numeric and negative values, totals, line items, ISO dates, future dates, and grounding issues.
+- Added Decimal confidence scoring with grounding, low-confidence OCR, and error penalties.
+- Added normalized supplier/invoice-number duplicate detection and total-conflict errors; upload SHA-256 deduplication remains in place.
+- Persisted validation issues and retained `needs_review` through job completion when errors or low confidence require review.
+- Container tests pass: 32 tests in the full suite.
