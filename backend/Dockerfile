@@ -13,6 +13,7 @@ RUN pip install --no-cache-dir torch --index-url https://download.pytorch.org/wh
 
 RUN python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('all-MiniLM-L6-v2')"
 COPY . .
+RUN mkdir -p /data/uploads && chown app:app /data/uploads
 USER app
 EXPOSE 8000
 CMD ["uvicorn", "app.api.main:app", "--host", "0.0.0.0", "--port", "8000"]
