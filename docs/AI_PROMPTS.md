@@ -376,7 +376,7 @@ exit "$fail"
 
 ## PHASE 4: Segmentation and extraction
 
-- Segmenter: a new invoice starts at a page matching an invoice-header pattern or whose invoice number differs from the previous page. Pages without a header attach to the previous segment.
+- Segmenter: a page with an invoice number starts a new invoice only when its number differs from the current segment's number. Pages without a number start a segment when they contain an invoice title/header; other pages attach to the current segment.
 - `InvoiceData` Pydantic model using `Decimal` and Optional fields.
 - LLM provider interface with a `none` provider. The Anthropic and OpenAI providers use JSON output, temperature 0, hash cache, 30-second timeout, one retry, and fall back to the regex extractor on any failure.
 - Regex extractor per hard rule 13. Grounding check per hard rule 4. Confidence = grounded-field fraction, minus 0.1 for each OCR page with `ocr_conf` under 70, minus 0.1 per error issue, floored at 0.

@@ -25,3 +25,11 @@
 - Added digital/OCR page handling, 60-second OCR timeout, 100-million-pixel decompression guard, spreadsheet row records, and immediate worker page persistence.
 - Added reader pytest coverage for digital PDF, CSV, multi-sheet XLSX, and corrupt PDF.
 - Phase 3 tests pass against the real PostgreSQL container: 12 passed.
+
+## Phase 4
+
+- Added typed `InvoiceData`, invoice-page segmentation, regex extraction, Decimal parsing, European/US formats, grounding checks, and prompt-injection-safe LLM provider interfaces.
+- Added worker persistence of extracted invoices and grounding issues.
+- Added extraction and segmentation pytest coverage.
+- Fixed segmentation so invoice-number labels do not act as headers, and repeated invoice numbers stay in the same segment.
+- Container tests pass: 4 extraction tests and 16 tests in the full suite.

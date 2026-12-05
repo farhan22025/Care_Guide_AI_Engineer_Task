@@ -121,6 +121,7 @@ def process_job(session, job: Job) -> None:
 
     reader = reader_for(path, document.mime)
     page_count = 0
+    collected_pages = []
     for page in reader.read():
         session.add(Page(
             document_id=document.id,
@@ -138,9 +139,55 @@ def process_job(session, job: Job) -> None:
             detail=f"Processed page {page.page_no}",
         ))
         session.commit()
+        collected_pages.append(page)
     document.page_count = page_count
     document.pages_done = page_count
     session.commit()
+
+    if collected_pages:
+        from app.segment.segmenter import segment_pages
+        from app.extract.regex_extractor import regex_extract
+        from app.db.models import Invoice, ValidationIssue
+
+        source = "sheet_row" if document.mime in (
+            "text/csv",
+            "application/vnd.ms-excel",
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        ) else "pdf"
+        if document.mime.startswith("image/"):
+            source = "image"
+
+        for segment in segment_pages(collected_pages):
+            method = "ocr" if "ocr" in segment.methods else "text"
+            invoice_data, issues, _warnings = regex_extract(segment.text, method)
+            invoice = Invoice(
+                document_id=document.id,
+                page_start=segment.page_start,
+                page_end=segment.page_end,
+                invoice_number=invoice_data.invoice_number,
+                invoice_date=invoice_data.invoice_date,
+                supplier_name=invoice_data.supplier_name,
+                customer_name=invoice_data.customer_name,
+                subtotal=invoice_data.subtotal,
+                tax=invoice_data.tax,
+                total=invoice_data.total,
+                currency=invoice_data.currency,
+                confidence=0.5,
+                review_status="needs_review",
+                source=source,
+                raw_json=invoice_data.model_dump(mode="json"),
+            )
+            session.add(invoice)
+            session.flush()
+            for issue in issues:
+                session.add(ValidationIssue(
+                    invoice_id=invoice.id,
+                    code=issue["code"],
+                    severity=issue["severity"],
+                    field=issue["field"],
+                    message=issue["message"],
+                ))
+        session.commit()
 
 
 def run_worker(poll_seconds: float = 1.0) -> None:
