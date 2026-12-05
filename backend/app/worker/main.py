@@ -105,6 +105,44 @@ def complete_job(session, job: Job) -> None:
     session.commit()
 
 
+def process_job(session, job: Job) -> None:
+    document = session.get(Document, job.document_id)
+    if document is None:
+        raise RuntimeError("Document not found")
+
+    from app.readers import reader_for
+    from app.db.models import Page
+    import os
+    from app.core.config import Settings
+
+    path = os.path.join(Settings().upload_dir, str(document.id))
+    if not os.path.isfile(path):
+        raise RuntimeError("Stored document not found")
+
+    reader = reader_for(path, document.mime)
+    page_count = 0
+    for page in reader.read():
+        session.add(Page(
+            document_id=document.id,
+            page_no=page.page_no,
+            text=page.text,
+            method=page.method,
+            ocr_conf=page.ocr_conf,
+        ))
+        page_count = max(page_count, page.page_no)
+        document.pages_done = page_count
+        session.add(ProcessingEvent(
+            document_id=document.id,
+            stage="page",
+            status="progress",
+            detail=f"Processed page {page.page_no}",
+        ))
+        session.commit()
+    document.page_count = page_count
+    document.pages_done = page_count
+    session.commit()
+
+
 def run_worker(poll_seconds: float = 1.0) -> None:
     stopping = False
 
@@ -121,7 +159,13 @@ def run_worker(poll_seconds: float = 1.0) -> None:
             if job is None:
                 time.sleep(poll_seconds)
                 continue
-            complete_job(session, job)
+            try:
+                with SessionLocal() as session:
+                    process_job(session, job)
+                    complete_job(session, job)
+            except Exception as exc:
+                with SessionLocal() as session:
+                    retry_job(session, job, str(exc))
 
 
 if __name__ == "__main__":

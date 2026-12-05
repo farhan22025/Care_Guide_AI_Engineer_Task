@@ -18,3 +18,10 @@
 - Added PostgreSQL `FOR UPDATE SKIP LOCKED` claiming, stale-lock release, retry backoff, maximum-three-attempt handling, processing events, and SIGTERM-aware worker shutdown.
 - Added upload and worker pytest coverage.
 - Phase 2 tests pass against the real PostgreSQL container: 8 passed.
+
+## Phase 3
+
+- Added typed PDF, image, TIFF, XLSX, XLS, and CSV readers.
+- Added digital/OCR page handling, 60-second OCR timeout, 100-million-pixel decompression guard, spreadsheet row records, and immediate worker page persistence.
+- Added reader pytest coverage for digital PDF, CSV, multi-sheet XLSX, and corrupt PDF.
+- Phase 3 tests pass against the real PostgreSQL container: 12 passed.
